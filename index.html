@@ -1,0 +1,1099 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="theme-color" content="#0b0b0f" />
+<title>SibelTris ❤️</title>
+
+<link rel="manifest" href="./manifest.json" />
+
+<style>
+  :root { --bg:#0b0b0f; }
+
+  html, body{
+    margin:0; padding:0; width:100%; height:100%;
+    background:var(--bg);
+    overflow:hidden;
+    overscroll-behavior:none;
+    touch-action:none;
+    -webkit-user-select:none;
+    user-select:none;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+    color:#fff;
+  }
+
+  #wrap{
+    position:fixed; inset:0;
+    height:100dvh;
+    display:grid;
+    place-items:center;
+    box-sizing:border-box;
+    padding:14px;
+    padding-bottom:170px; /* alt butonlar için */
+  }
+
+  canvas{
+    background:#000;
+    border-radius:18px;
+    box-shadow:0 12px 50px rgba(0,0,0,.55);
+    display:block;
+  }
+
+  #hud{
+    position:fixed;
+    top:calc(env(safe-area-inset-top, 0px) + 10px);
+    left:12px; right:12px;
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:10px;
+    font-weight:800;
+    opacity:.92;
+    text-shadow:0 2px 10px rgba(0,0,0,.7);
+    pointer-events:none;
+    z-index:5;
+  }
+
+  #hud .left, #hud .right{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+
+  #hud .row{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    align-items:center;
+  }
+
+  .pill{
+    pointer-events:auto;
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    padding:8px 10px;
+    border-radius:14px;
+    background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.14);
+    box-shadow:0 10px 22px rgba(0,0,0,.25);
+    font-weight:900;
+    font-size:13px;
+    touch-action:none;
+    user-select:none;
+  }
+  .pill:active{ transform:scale(.99); }
+
+  #pauseBadge{
+    position:fixed; inset:0;
+    display:grid; place-items:center;
+    font-size:clamp(28px, 6vw, 54px);
+    font-weight:900;
+    opacity:0;
+    pointer-events:none;
+    z-index:8;
+    text-shadow:0 12px 50px rgba(0,0,0,.6);
+  }
+
+  #sibelText{
+    position:fixed; inset:0;
+    display:grid; place-items:center;
+    font-size:clamp(32px, 7vw, 64px);
+    font-weight:900;
+    color:#ff80b3;
+    opacity:0;
+    pointer-events:none;
+    transform:scale(.95);
+    z-index:9;
+    text-shadow:0 10px 40px rgba(255,0,120,.35);
+  }
+
+  @keyframes sibelPop{
+    0%{opacity:0; transform:scale(.92)}
+    15%{opacity:1; transform:scale(1)}
+    70%{opacity:1; transform:scale(1)}
+    100%{opacity:0; transform:scale(1.04)}
+  }
+
+  .heart{
+    position:fixed;
+    font-size:20px;
+    pointer-events:none;
+    will-change:transform, opacity;
+    animation:fly 1.6s ease-out forwards;
+    filter:drop-shadow(0 6px 10px rgba(0,0,0,.35));
+    z-index:10;
+  }
+  @keyframes fly{
+    from{transform:translate3d(0,0,0) scale(1); opacity:1;}
+    to{transform:translate3d(var(--dx), var(--dy), 0) scale(1.6); opacity:0;}
+  }
+
+  /* ALT KONTROLLER */
+  #controls{
+    position:fixed;
+    left:12px;
+    right:12px;
+    bottom:calc(env(safe-area-inset-bottom, 0px) + 22px);
+    display:grid;
+    grid-template-columns:1fr 1.2fr 1fr 1fr;
+    gap:12px;
+    z-index:20;
+  }
+  .btn{
+    height:76px;
+    border-radius:20px;
+    background:rgba(255,255,255,.09);
+    border:1px solid rgba(255,255,255,.16);
+    box-shadow:0 12px 28px rgba(0,0,0,.35);
+    display:grid;
+    place-items:center;
+    font-size:26px;
+    font-weight:900;
+    letter-spacing:.5px;
+    touch-action:none;
+    user-select:none;
+  }
+  .btn.mid{
+    background:rgba(255,128,179,.18);
+    border-color:rgba(255,128,179,.30);
+  }
+  .btn:active{ transform:scale(.985); }
+
+  /* Başlat overlay */
+  #startOverlay{
+    position:fixed; inset:0;
+    display:grid;
+    place-items:center;
+    background:radial-gradient(circle at 50% 35%, rgba(255,128,179,.14), rgba(0,0,0,.85));
+    z-index:30;
+  }
+  #startCard{
+    width:min(560px, 92vw);
+    border-radius:22px;
+    background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.14);
+    padding:18px;
+    box-shadow:0 18px 60px rgba(0,0,0,.6);
+    text-align:center;
+  }
+  #startCard h1{ margin:0 0 10px 0; font-size:22px; }
+  #startCard p{ margin:6px 0; opacity:.82; line-height:1.35; font-size:14px; }
+  #startBtn{
+    margin-top:14px;
+    height:54px;
+    border-radius:16px;
+    background:rgba(255,128,179,.22);
+    border:1px solid rgba(255,128,179,.35);
+    display:grid;
+    place-items:center;
+    font-weight:900;
+    font-size:16px;
+    user-select:none;
+  }
+  #startBtn:active{ transform:scale(.99); }
+
+  #miniHelp{
+    margin-top:10px;
+    font-size:12px;
+    opacity:.75;
+  }
+</style>
+</head>
+
+<body>
+  <div id="wrap"><canvas id="c"></canvas></div>
+
+  <div id="hud">
+    <div class="left">
+      <div class="row">
+        <div>Skor: <span id="score">0</span></div>
+        <div>Lv: <span id="level">1</span></div>
+        <div>Combo: <span id="combo">0</span></div>
+        <div>B2B: <span id="b2b">0</span></div>
+      </div>
+      <div class="row">
+        <div class="pill" id="btnHold">🤲 Hold</div>
+        <div class="pill" id="btnSkin">🎨 Skin: <span id="skinName">Klasik</span></div>
+        <div class="pill" id="btnSound">🔊 <span id="soundName">Ses Açık</span></div>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="row">
+        <div>Hold: <span id="holdLabel">—</span></div>
+      </div>
+
+      <div class="row" style="justify-content:flex-end;">
+        <div class="pill" style="gap:10px;">
+          <span style="opacity:.85;">Next</span>
+          <canvas id="nextCanvas" width="72" height="72" style="border-radius:14px; background:rgba(0,0,0,.35);"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="pauseBadge">⏸ DURAKLATILDI</div>
+  <div id="sibelText">❤️ SİBEL ❤️</div>
+
+  <div id="controls">
+    <div class="btn" id="btnLeft">⬅️</div>
+    <div class="btn mid" id="btnRotate">🔄</div>
+    <div class="btn" id="btnRight">➡️</div>
+    <div class="btn" id="btnDown">⬇️</div>
+  </div>
+
+  <div id="startOverlay">
+    <div id="startCard">
+      <h1>SibelTris ❤️</h1>
+      <p>En iyi deneyim için tam ekran deniyorum (olmazsa yine de oyun başlar).</p>
+      <p><b>Basılı tut</b>: soft drop • <b>Çift tık</b>: hard drop • <b>İki parmak</b>: pause</p>
+      <p><b>Hold</b>: 🤲 butonu • <b>Skin</b>: 🎨 butonu</p>
+      <div id="startBtn">BAŞLAT</div>
+      <div id="miniHelp">Not: Alt tuşlar kenardan yukarıda (Chrome gesture azalsın diye).</div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const canvas = document.getElementById("c");
+  const ctx = canvas.getContext("2d");
+
+  const scoreEl = document.getElementById("score");
+  const levelEl = document.getElementById("level");
+  const comboEl = document.getElementById("combo");
+  const b2bEl   = document.getElementById("b2b");
+  const holdLabel = document.getElementById("holdLabel");
+  const skinNameEl = document.getElementById("skinName");
+  const soundNameEl = document.getElementById("soundName");
+
+  const nextCanvas = document.getElementById("nextCanvas");
+  const nctx = nextCanvas.getContext("2d");
+
+  const sibelText = document.getElementById("sibelText");
+  const pauseBadge = document.getElementById("pauseBadge");
+  const controls = document.getElementById("controls");
+
+  const btnLeft = document.getElementById("btnLeft");
+  const btnRotate = document.getElementById("btnRotate");
+  const btnRight = document.getElementById("btnRight");
+  const btnDown  = document.getElementById("btnDown");
+
+  const btnHold = document.getElementById("btnHold");
+  const btnSkin = document.getElementById("btnSkin");
+  const btnSound = document.getElementById("btnSound");
+
+  const startOverlay = document.getElementById("startOverlay");
+  const startBtn = document.getElementById("startBtn");
+
+  // Service Worker (PWA)
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(()=>{});
+    });
+  }
+
+  // Scroll/gesture engelle
+  function preventAllScroll(e){ e.preventDefault(); }
+  document.addEventListener("touchmove", preventAllScroll, { passive:false });
+
+  // Fullscreen: await yok (takılma olmasın)
+  function goFullscreen(){
+    try{
+      if (document.fullscreenElement) return;
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen({ navigationUI: "hide" });
+      }
+      if (screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock("portrait").catch(()=>{});
+      }
+    }catch(e){}
+  }
+
+  // --- Responsive canvas ---
+  const COLS=10, ROWS=20;
+  let cell=24, pxW=0, pxH=0, dpr=1;
+
+  function resize() {
+    dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+    const pad = 14;
+    const controlsRect = controls.getBoundingClientRect();
+    const bottomArea = Math.max(0, window.innerHeight - controlsRect.top);
+    const availableH = window.innerHeight - pad*2 - bottomArea - 8;
+    const availableW = window.innerWidth - pad*2;
+
+    cell = Math.floor(Math.min(availableW/COLS, availableH/ROWS));
+    cell = Math.max(16, Math.min(34, cell));
+
+    pxW = cell * COLS;
+    pxH = cell * ROWS;
+
+    canvas.style.width = pxW + "px";
+    canvas.style.height = pxH + "px";
+    canvas.width = Math.floor(pxW * dpr);
+    canvas.height = Math.floor(pxH * dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  window.addEventListener("resize", resize, {passive:true});
+
+  // --- Game data ---
+  const SHAPES = {
+    1: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]], // I
+    2: [[2,2],[2,2]],                               // O
+    3: [[0,3,0],[3,3,3],[0,0,0]],                   // T
+    4: [[0,4,4],[4,4,0],[0,0,0]],                   // S
+    5: [[5,5,0],[0,5,5],[0,0,0]],                   // Z
+    6: [[6,0,0],[6,6,6],[0,0,0]],                   // J
+    7: [[0,0,7],[7,7,7],[0,0,0]]                    // L
+  };
+
+  const COLORS = {
+    0:"#000",
+    1:"#52d1ff", 2:"#ffe66b", 3:"#c77dff", 4:"#6ee7b7", 5:"#ff6b6b", 6:"#60a5fa", 7:"#f59e0b",
+    grid:"rgba(255,255,255,.06)"
+  };
+
+  // --- Audio (single-file) ---
+  let soundOn = true;
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  let ac = null;
+
+  function beep(freq=440, dur=0.06, type="sine", gain=0.06){
+    if(!soundOn) return;
+    try{
+      if(!ac) ac = new AudioCtx();
+      if(ac.state === "suspended") ac.resume().catch(()=>{});
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      o.type = type;
+      o.frequency.value = freq;
+      g.gain.value = gain;
+      o.connect(g); g.connect(ac.destination);
+      o.start();
+      o.stop(ac.currentTime + dur);
+    }catch(e){}
+  }
+  function sfx(event){
+    if(event==="move") beep(330, 0.03, "square", 0.03);
+    if(event==="rotate") beep(520, 0.04, "triangle", 0.04);
+    if(event==="soft") beep(220, 0.02, "sine", 0.02);
+    if(event==="hard") { beep(140,0.06,"sawtooth",0.06); setTimeout(()=>beep(90,0.06,"sawtooth",0.05), 30); }
+    if(event==="line") { beep(660,0.06,"triangle",0.05); setTimeout(()=>beep(880,0.06,"triangle",0.05), 60); }
+    if(event==="tetris") { beep(740,0.07,"triangle",0.06); setTimeout(()=>beep(988,0.07,"triangle",0.06), 80); }
+    if(event==="hold") beep(410, 0.05, "square", 0.04);
+    if(event==="toggle") beep(600, 0.05, "sine", 0.05);
+    if(event==="pause") beep(200, 0.07, "sine", 0.05);
+  }
+  function vibe(p){ if(navigator.vibrate) navigator.vibrate(p); }
+
+  // --- Screen shake ---
+  let shakeT = 0;
+  let shakeMag = 0;
+  let shakeX = 0;
+  let shakeY = 0;
+
+  function triggerShake(linesCleared){
+    shakeT = 140; // ms
+    shakeMag = Math.min(10, 2 + linesCleared*2);
+  }
+
+  // --- Board ---
+  const makeBoard = () => Array.from({length:ROWS}, ()=>Array(COLS).fill(0));
+  let board = makeBoard();
+
+  // 7-bag random
+  let bag=[];
+  function refillBag(){
+    bag=[1,2,3,4,5,6,7];
+    for(let i=bag.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [bag[i],bag[j]]=[bag[j],bag[i]];
+    }
+  }
+  function nextType(){ if(!bag.length) refillBag(); return bag.pop(); }
+
+  // piece state
+  let piece=null;
+  let nextPieceType = null;
+
+  function makePiece(type){
+    const matrix = SHAPES[type].map(r=>r.slice());
+    return {
+      type,
+      matrix,
+      x: Math.floor(COLS/2)-Math.ceil(matrix[0].length/2),
+      y: -1
+    };
+  }
+
+  function collides(px,py,mat){
+    for(let y=0;y<mat.length;y++){
+      for(let x=0;x<mat[y].length;x++){
+        if(!mat[y][x]) continue;
+        const bx=px+x, by=py+y;
+        if(bx<0||bx>=COLS||by>=ROWS) return true;
+        if(by>=0 && board[by][bx]) return true;
+      }
+    }
+    return false;
+  }
+
+  // scoring + combo + b2b
+  let score=0, level=1, lines=0;
+  let combo=0;
+  let b2b=false;
+
+  // hold
+  let holdType = null;
+  let holdUsed = false;
+
+  function updateHUD(){
+    scoreEl.textContent=score;
+    levelEl.textContent=level;
+    comboEl.textContent=combo;
+    b2bEl.textContent = b2b ? "1" : "0";
+    holdLabel.textContent = holdType ? (["","I","O","T","S","Z","J","L"][holdType]) : "—";
+  }
+
+  function spawn(){
+    if(nextPieceType == null) nextPieceType = nextType();
+
+    const type = nextPieceType;
+    nextPieceType = nextType();
+    drawNextPreview();
+
+    piece = makePiece(type);
+    holdUsed = false;
+
+    if(collides(piece.x,piece.y,piece.matrix)){
+      board = makeBoard();
+      score=0; level=1; lines=0;
+      combo=0; b2b=false;
+      holdType=null; holdUsed=false;
+
+      nextPieceType = null;
+      drawNextPreview();
+
+      updateHUD();
+      spawn();
+    }
+  }
+
+  function rotateMatrix(mat){
+    const N=mat.length, M=mat[0].length;
+    const res=Array.from({length:M}, ()=>Array(N).fill(0));
+    for(let y=0;y<N;y++) for(let x=0;x<M;x++) res[x][N-1-y]=mat[y][x];
+    return res;
+  }
+
+  let paused=false;
+  function rotate(){
+    if(!piece||paused) return;
+    const rotated=rotateMatrix(piece.matrix);
+    const kicks=[0,-1,1,-2,2];
+    for(const k of kicks){
+      if(!collides(piece.x+k,piece.y,rotated)){
+        piece.matrix=rotated;
+        piece.x+=k;
+        sfx("rotate");
+        return;
+      }
+    }
+  }
+
+  function move(dx){
+    if(!piece||paused) return;
+    const nx=piece.x+dx;
+    if(!collides(nx,piece.y,piece.matrix)) {
+      piece.x=nx;
+      sfx("move");
+    }
+  }
+
+  function clearLines(){
+    let cleared=0;
+    for(let y=ROWS-1;y>=0;y--){
+      if(board[y].every(v=>v!==0)){
+        board.splice(y,1);
+        board.unshift(Array(COLS).fill(0));
+        cleared++;
+        y++;
+      }
+    }
+    return cleared;
+  }
+
+  function showSibelEffect(mult=1){
+    sibelText.style.animation="none";
+    void sibelText.offsetHeight;
+    sibelText.style.animation="sibelPop 1.4s ease-out";
+    vibe(80);
+
+    const hearts = 18 + mult*8;
+    const cx = window.innerWidth/2;
+    const cy = window.innerHeight/2;
+
+    for(let i=0;i<hearts;i++){
+      const h=document.createElement("div");
+      h.className="heart";
+      h.textContent="❤️";
+      const ang=Math.random()*Math.PI*2;
+      const dist=60+Math.random()*180;
+      const dx=Math.cos(ang)*dist + (Math.random()*40-20);
+      const dy=Math.sin(ang)*dist - (120+Math.random()*140);
+      h.style.left=(cx + (Math.random()*40-20))+"px";
+      h.style.top =(cy + (Math.random()*30-15))+"px";
+      h.style.setProperty("--dx", dx.toFixed(0)+"px");
+      h.style.setProperty("--dy", dy.toFixed(0)+"px");
+      document.body.appendChild(h);
+      setTimeout(()=>h.remove(),1700);
+    }
+  }
+
+  function scoreForClear(cleared){
+    const base = [0,100,300,500,800][cleared] || (cleared*250);
+    return base * level;
+  }
+
+  function applyComboB2B(cleared){
+    if(cleared <= 0){
+      combo = 0;
+      return 0;
+    }
+
+    combo++;
+    let bonus = 0;
+    if(combo > 1){
+      bonus += (combo-1) * 50 * level;
+    }
+
+    if(cleared === 4){
+      if(b2b) bonus += 400 * level;
+      b2b = true;
+    }else{
+      b2b = false;
+    }
+
+    return bonus;
+  }
+
+  function lockPiece(){
+    const {x:px,y:py,matrix:mat}=piece;
+    for(let y=0;y<mat.length;y++){
+      for(let x=0;x<mat[y].length;x++){
+        const v=mat[y][x];
+        if(!v) continue;
+        const by=py+y, bx=px+x;
+        if(by>=0) board[by][bx]=v;
+      }
+    }
+
+    const cleared = clearLines();
+    if(cleared){
+      score += scoreForClear(cleared);
+      score += applyComboB2B(cleared);
+      lines += cleared;
+      if(lines >= level*10) level++;
+
+      triggerShake(cleared);
+
+      updateHUD();
+      showSibelEffect(cleared);
+
+      if(cleared === 4) sfx("tetris");
+      else sfx("line");
+
+      vibe(cleared===4 ? [40,30,40,30,60] : 70);
+    }else{
+      combo = 0;
+      updateHUD();
+    }
+
+    spawn();
+  }
+
+  function softDrop(steps=1){
+    if(!piece||paused) return;
+    for(let i=0;i<steps;i++){
+      const ny=piece.y+1;
+      if(!collides(piece.x,ny,piece.matrix)){
+        piece.y=ny;
+        score += 1;
+      } else {
+        lockPiece();
+        break;
+      }
+    }
+    updateHUD();
+  }
+
+  function hardDrop(){
+    if(!piece||paused) return;
+    let drop=0;
+    while(!collides(piece.x, piece.y+1, piece.matrix)){
+      piece.y++;
+      drop++;
+    }
+    score += drop * 2;
+    sfx("hard");
+    vibe(60);
+    lockPiece();
+    updateHUD();
+  }
+
+  function holdSwap(){
+    if(!piece || paused) return;
+    if(holdUsed) return;
+
+    const curType = piece.type;
+    if(holdType == null){
+      holdType = curType;
+      sfx("hold"); vibe(40);
+      spawn();
+    }else{
+      const t = holdType;
+      holdType = curType;
+
+      piece = makePiece(t);
+      if(collides(piece.x,piece.y,piece.matrix)){
+        board = makeBoard();
+        score=0; level=1; lines=0;
+        combo=0; b2b=false;
+        holdType=null; holdUsed=false;
+        nextPieceType=null;
+        drawNextPreview();
+        updateHUD();
+        spawn();
+        return;
+      }
+      sfx("hold"); vibe(40);
+    }
+    holdUsed = true;
+    updateHUD();
+  }
+
+  // --- Drawing helpers (skins) ---
+  let skin = "classic"; // classic | candy
+
+  function roundRectPath(c, x,y,w,h,r){
+    const rr = Math.min(r, w/2, h/2);
+    c.beginPath();
+    c.moveTo(x+rr, y);
+    c.arcTo(x+w, y,   x+w, y+h, rr);
+    c.arcTo(x+w, y+h, x,   y+h, rr);
+    c.arcTo(x,   y+h, x,   y,   rr);
+    c.arcTo(x,   y,   x+w, y,   rr);
+    c.closePath();
+  }
+
+  function drawCandyCell(gridX, gridY, type, ghost=false){
+    const pad=2;
+    const x = gridX*cell + pad;
+    const y = gridY*cell + pad;
+    const w = cell - pad*2;
+    const h = cell - pad*2;
+
+    ctx.save();
+    ctx.globalAlpha = ghost ? 0.25 : 1;
+
+    if(type===1){
+      roundRectPath(ctx, x,y,w,h, Math.max(6, cell*0.25));
+      ctx.fillStyle = "#f8f8ff";
+      ctx.fill();
+
+      ctx.save();
+      ctx.clip();
+      ctx.lineWidth = Math.max(2, cell*0.14);
+      ctx.strokeStyle = "#ff3355";
+      const step = Math.max(8, cell*0.55);
+      for(let i=-w; i<w*2; i+=step){
+        ctx.beginPath();
+        ctx.moveTo(x+i, y);
+        ctx.lineTo(x+i+w, y+h);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.globalAlpha *= 0.35;
+      roundRectPath(ctx, x+2,y+2,w*0.45,h-4, Math.max(6, cell*0.25));
+      ctx.fillStyle="#ffffff";
+      ctx.fill();
+    }
+    else if(type===2){
+      roundRectPath(ctx, x,y,w,h, Math.max(7, cell*0.28));
+      ctx.fillStyle = "#cfa36a";
+      ctx.fill();
+
+      ctx.fillStyle = "rgba(60,35,20,.55)";
+      for(let i=0;i<3;i++){
+        const cxp = x + (w*(0.22 + Math.random()*0.56));
+        const cyp = y + (h*(0.22 + Math.random()*0.56));
+        ctx.beginPath();
+        ctx.arc(cxp, cyp, Math.max(1.5, cell*0.08), 0, Math.PI*2);
+        ctx.fill();
+      }
+
+      ctx.strokeStyle = "rgba(90,50,25,.25)";
+      ctx.lineWidth = 2;
+      roundRectPath(ctx, x+1,y+1,w-2,h-2, Math.max(7, cell*0.28));
+      ctx.stroke();
+    }
+    else if(type===3){
+      roundRectPath(ctx, x,y,w,h, Math.max(7, cell*0.28));
+      ctx.fillStyle = "#b991ff";
+      ctx.fill();
+
+      ctx.globalAlpha *= 0.85;
+      ctx.fillStyle = "#fff5fb";
+      ctx.beginPath();
+      ctx.ellipse(x+w*0.55, y+h*0.40, w*0.30, h*0.22, -0.2, 0, Math.PI*2);
+      ctx.fill();
+
+      ctx.globalAlpha *= 0.9;
+      ctx.fillStyle="#ff5fa2";
+      ctx.font = `${Math.max(10, cell*0.55)}px system-ui`;
+      ctx.fillText("♥", x+w*0.38, y+h*0.72);
+    }
+    else if(type===4){
+      roundRectPath(ctx, x,y,w,h, Math.max(8, cell*0.32));
+      ctx.fillStyle = "rgba(110,231,183,.90)";
+      ctx.fill();
+
+      ctx.globalAlpha *= 0.35;
+      roundRectPath(ctx, x+3,y+3,w-6,h-6, Math.max(7, cell*0.28));
+      ctx.fillStyle="#ffffff";
+      ctx.fill();
+
+      ctx.globalAlpha = (ghost ? 0.25 : 1) * 0.35;
+      ctx.strokeStyle="rgba(20,80,60,.35)";
+      ctx.lineWidth=2;
+      roundRectPath(ctx, x+1,y+1,w-2,h-2, Math.max(8, cell*0.32));
+      ctx.stroke();
+    }
+    else if(type===5){
+      roundRectPath(ctx, x,y,w,h, Math.max(7, cell*0.28));
+      ctx.fillStyle = "#ff4b6b";
+      ctx.fill();
+
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = "rgba(255,255,255,.45)";
+      for(let i=0;i<10;i++){
+        const sx = x + Math.random()*w;
+        const sy = y + Math.random()*h;
+        ctx.fillRect(sx, sy, 1.5, 1.5);
+      }
+      ctx.restore();
+
+      ctx.globalAlpha *= 0.25;
+      roundRectPath(ctx, x+2,y+2,w*0.5,h*0.35, Math.max(7, cell*0.28));
+      ctx.fillStyle="#fff";
+      ctx.fill();
+    }
+    else if(type===6){
+      roundRectPath(ctx, x,y,w,h, Math.max(6, cell*0.24));
+      ctx.fillStyle = "#4b2a1f";
+      ctx.fill();
+
+      ctx.strokeStyle="rgba(255,255,255,.18)";
+      ctx.lineWidth=1;
+      const g = 2;
+      for(let i=1;i<g;i++){
+        ctx.beginPath(); ctx.moveTo(x+w*i/g, y+2); ctx.lineTo(x+w*i/g, y+h-2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x+2, y+h*i/g); ctx.lineTo(x+w-2, y+h*i/g); ctx.stroke();
+      }
+    }
+    else if(type===7){
+      roundRectPath(ctx, x,y,w,h, Math.max(7, cell*0.28));
+      ctx.fillStyle = "#f3b44a";
+      ctx.fill();
+
+      ctx.globalAlpha *= 0.30;
+      ctx.fillStyle="#fff7d6";
+      ctx.beginPath();
+      ctx.ellipse(x+w*0.35, y+h*0.35, w*0.22, h*0.16, 0, 0, Math.PI*2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawClassicCell(gridX, gridY, color, ghost=false){
+    const pad=2;
+    ctx.save();
+    ctx.globalAlpha = ghost ? 0.25 : 1;
+    ctx.fillStyle=color;
+    ctx.fillRect(gridX*cell+pad, gridY*cell+pad, cell-pad*2, cell-pad*2);
+    ctx.restore();
+  }
+
+  function drawCell(gridX, gridY, type, ghost=false){
+    if(skin==="classic"){
+      drawClassicCell(gridX, gridY, COLORS[type], ghost);
+    }else{
+      drawCandyCell(gridX, gridY, type, ghost);
+    }
+  }
+
+  function drawMatrix(px,py,mat,ghost=false){
+    for(let y=0;y<mat.length;y++){
+      for(let x=0;x<mat[y].length;x++){
+        const v=mat[y][x];
+        if(!v) continue;
+        const bx=px+x, by=py+y;
+        if(by<0) continue;
+        drawCell(bx,by,v,ghost);
+      }
+    }
+  }
+
+  function drawNextPreview(){
+    nctx.clearRect(0,0,nextCanvas.width,nextCanvas.height);
+
+    if(nextPieceType == null) return;
+
+    // küçük arka parıltı
+    nctx.save();
+    nctx.fillStyle = "rgba(255,255,255,.04)";
+    nctx.fillRect(0,0,nextCanvas.width,nextCanvas.height);
+    nctx.restore();
+
+    const mat = SHAPES[nextPieceType].map(r=>r.slice());
+    const size = Math.max(mat.length, mat[0].length);
+    const pad = 8;
+
+    const W = nextCanvas.width;
+    const H = nextCanvas.height;
+    const cellN = Math.floor((Math.min(W,H) - pad*2) / size);
+
+    const totalW = cellN * mat[0].length;
+    const totalH = cellN * mat.length;
+    const ox = Math.floor((W - totalW)/2);
+    const oy = Math.floor((H - totalH)/2);
+
+    for(let y=0;y<mat.length;y++){
+      for(let x=0;x<mat[y].length;x++){
+        const v = mat[y][x];
+        if(!v) continue;
+
+        const gx = ox + x*cellN;
+        const gy = oy + y*cellN;
+
+        if(skin==="classic"){
+          nctx.fillStyle = COLORS[v];
+          nctx.fillRect(gx+2, gy+2, cellN-4, cellN-4);
+        }else{
+          const cc = ({1:"#f8f8ff",2:"#cfa36a",3:"#b991ff",4:"rgba(110,231,183,.9)",5:"#ff4b6b",6:"#4b2a1f",7:"#f3b44a"})[v] || "#fff";
+          roundRectPath(nctx, gx+2, gy+2, cellN-4, cellN-4, Math.max(4, cellN*0.25));
+          nctx.fillStyle = cc;
+          nctx.fill();
+
+          // mini highlight
+          nctx.globalAlpha = 0.18;
+          roundRectPath(nctx, gx+4, gy+4, (cellN-8)*0.55, (cellN-8)*0.40, Math.max(4, cellN*0.25));
+          nctx.fillStyle = "#fff";
+          nctx.fill();
+          nctx.globalAlpha = 1;
+        }
+      }
+    }
+  }
+
+  function draw(){
+    ctx.save();
+    ctx.translate(shakeX, shakeY);
+
+    ctx.clearRect(-30,-30,pxW+60,pxH+60);
+
+    // grid
+    ctx.strokeStyle=COLORS.grid;
+    ctx.lineWidth=1;
+    for(let x=0;x<=COLS;x++){
+      ctx.beginPath(); ctx.moveTo(x*cell+0.5,0); ctx.lineTo(x*cell+0.5,pxH); ctx.stroke();
+    }
+    for(let y=0;y<=ROWS;y++){
+      ctx.beginPath(); ctx.moveTo(0,y*cell+0.5); ctx.lineTo(pxW,y*cell+0.5); ctx.stroke();
+    }
+
+    // board
+    for(let y=0;y<ROWS;y++){
+      for(let x=0;x<COLS;x++){
+        const v=board[y][x];
+        if(v) drawCell(x,y,v,false);
+      }
+    }
+
+    // piece + ghost
+    if(piece){
+      let gy=piece.y;
+      while(!collides(piece.x,gy+1,piece.matrix)) gy++;
+      drawMatrix(piece.x,gy,piece.matrix,true);
+      drawMatrix(piece.x,piece.y,piece.matrix,false);
+    }
+
+    ctx.restore();
+  }
+
+  // Pause
+  function togglePause(){
+    paused=!paused;
+    pauseBadge.style.opacity = paused ? 1 : 0;
+    vibe(paused ? [60,40,60] : 40);
+    sfx("pause");
+  }
+
+  // --- Loop ---
+  let last=0, acc=0;
+  function dropIntervalMs(){ return Math.max(90, 540 - (level-1)*45); }
+
+  function loop(ts){
+    if(!last) last=ts;
+    const dt=ts-last; last=ts;
+
+    if(shakeT > 0){
+      shakeT -= dt;
+      const m = shakeMag * (shakeT/140);
+      shakeX = (Math.random()*2-1) * m;
+      shakeY = (Math.random()*2-1) * m;
+    }else{
+      shakeX = shakeY = 0;
+    }
+
+    if(!paused){
+      acc += dt;
+      while(acc >= dropIntervalMs()){
+        softDrop(1);
+        acc -= dropIntervalMs();
+      }
+    }
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  // --- INPUTS ---
+  function bindTapButton(el, fn){
+    el.addEventListener("pointerdown", (e)=>{
+      e.preventDefault();
+      try { el.setPointerCapture(e.pointerId); } catch {}
+      fn();
+    }, {passive:false});
+  }
+
+  bindTapButton(btnLeft, ()=>move(-1));
+  bindTapButton(btnRight, ()=>move(1));
+  bindTapButton(btnRotate, ()=>rotate());
+
+  // Soft drop: basılı tutma (DOWN)
+  let downHeld = false;
+  let downTimer = null;
+
+  function startDownHold(){
+    if(paused) return;
+    downHeld = true;
+    sfx("soft");
+    downTimer = setInterval(()=>{
+      if(!downHeld || paused) return;
+      softDrop(1);
+      vibe(10);
+    }, 55);
+  }
+  function stopDownHold(){
+    downHeld = false;
+    if(downTimer){ clearInterval(downTimer); downTimer=null; }
+  }
+
+  btnDown.addEventListener("pointerdown", (e)=>{
+    e.preventDefault();
+    try { btnDown.setPointerCapture(e.pointerId); } catch {}
+    startDownHold();
+  }, {passive:false});
+  btnDown.addEventListener("pointerup", (e)=>{ e.preventDefault(); stopDownHold(); }, {passive:false});
+  btnDown.addEventListener("pointercancel", (e)=>{ e.preventDefault(); stopDownHold(); }, {passive:false});
+  btnDown.addEventListener("pointerleave", (e)=>{ e.preventDefault(); stopDownHold(); }, {passive:false});
+
+  // Hold + Skin + Sound
+  bindTapButton(btnHold, ()=>holdSwap());
+  bindTapButton(btnSkin, ()=>{
+    skin = (skin==="classic") ? "candy" : "classic";
+    skinNameEl.textContent = (skin==="classic") ? "Klasik" : "Candy";
+    sfx("toggle"); vibe(30);
+    drawNextPreview();
+  });
+  bindTapButton(btnSound, ()=>{
+    soundOn = !soundOn;
+    soundNameEl.textContent = soundOn ? "Ses Açık" : "Ses Kapalı";
+    sfx("toggle"); vibe(20);
+  });
+
+  // Çift tık = hard drop (oyun alanında; alt kontrol / pill hariç)
+  let lastTapTime = 0;
+  document.addEventListener("pointerdown", (e)=>{
+    if (startOverlay.style.display !== "none") return;
+    if (paused) return;
+    if (e.target && e.target.closest && e.target.closest("#controls")) return;
+    if (e.target && e.target.closest && e.target.closest(".pill")) return;
+
+    const now = Date.now();
+    if(now - lastTapTime < 280){
+      lastTapTime = 0;
+      hardDrop();
+    }else{
+      lastTapTime = now;
+    }
+  }, {passive:false});
+
+  // 2 parmak = pause
+  document.addEventListener("touchstart",(e)=>{
+    if(e.touches && e.touches.length===2){
+      e.preventDefault();
+      togglePause();
+    }
+  }, {passive:false});
+
+  // Keyboard (opsiyonel)
+  document.addEventListener("keydown", (e)=>{
+    if(startOverlay.style.display !== "none") return;
+    if(e.key==="ArrowLeft") move(-1);
+    if(e.key==="ArrowRight") move(1);
+    if(e.key==="ArrowUp") rotate();
+    if(e.key==="ArrowDown") softDrop(1);
+    if(e.key===" "){ e.preventDefault(); hardDrop(); }
+    if(e.key==="h" || e.key==="H") holdSwap();
+    if(e.key==="p" || e.key==="P") togglePause();
+    if(e.key==="s" || e.key==="S"){
+      skin = (skin==="classic") ? "candy" : "classic";
+      skinNameEl.textContent = (skin==="classic") ? "Klasik" : "Candy";
+      sfx("toggle"); vibe(30);
+      drawNextPreview();
+    }
+  });
+
+  // START
+  let started=false;
+  function startGame(e){
+    if(e) e.preventDefault();
+    if(started) return;
+    started = true;
+
+    startOverlay.style.display="none";
+    setTimeout(resize, 80);
+    goFullscreen();
+
+    sfx("toggle");
+  }
+  ["pointerdown","click","touchstart"].forEach(evt=>{
+    startBtn.addEventListener(evt, startGame, {passive:false});
+    startOverlay.addEventListener(evt, startGame, {passive:false});
+  });
+
+  // Init
+  refillBag();
+  spawn();
+  updateHUD();
+  resize();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
